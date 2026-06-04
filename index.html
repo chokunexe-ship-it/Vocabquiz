@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocabulary Quiz EN33101 Unit 1</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: sans-serif; background: #f5f5f0; padding: 1rem; color: #222; }
+  h1 { font-size: 18px; font-weight: 500; margin-bottom: 1rem; }
+  .score-bar { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .sc { background: #e8e8e0; border-radius: 8px; padding: 8px 14px; font-size: 13px; color: #555; }
+  .sc span { font-size: 20px; font-weight: 500; color: #111; display: block; }
+  .card { background: #fff; border: 1px solid #e0e0d8; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .word { font-size: 24px; font-weight: 500; margin-bottom: 4px; }
+  .pos { font-size: 12px; color: #999; margin-bottom: 1rem; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .choice { background: #f5f5f0; border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; cursor: pointer; font-size: 14px; text-align: left; color: #222; }
+  .choice:hover { background: #eee; }
+  .choice.correct { background: #e6f5e0; border-color: #5a9e2f; color: #3a6e1a; }
+  .choice.wrong { background: #fce8e8; border-color: #e04a4a; color: #a02020; }
+  .choice.show-correct { background: #e6f5e0; border-color: #5a9e2f; color: #3a6e1a; }
+  .choice:disabled { cursor: default; }
+  .feedback { margin-top: 10px; font-size: 14px; font-weight: 500; min-height: 20px; }
+  .nav { display: flex; align-items: center; justify-content: space-between; margin-top: 0.8rem; }
+  .prog { font-size: 13px; color: #666; }
+  button.nav-btn { background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 8px 18px; font-size: 14px; cursor: pointer; }
+  button.nav-btn:hover { background: #f0f0e8; }
+  .mode-bar { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .mode-btn { border: 1px solid #ccc; border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; background: transparent; color: #555; }
+  .mode-btn.active { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+  .result-box { text-align: center; padding: 2.5rem; background: #fff; border-radius: 12px; border: 1px solid #e0e0d8; }
+  .result-box h2 { font-size: 36px; font-weight: 500; margin-bottom: 0.5rem; }
+  input.type-input { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; margin-top: 8px; }
+  button.check-btn { margin-top: 8px; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 8px 18px; font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>📚 Vocabulary Quiz — EN33101 English 5 Unit 1</h1>
+<div class="score-bar">
+  <div class="sc">ข้อที่ <span id="q-num">1</span></div>
+  <div class="sc">ถูก <span id="correct-count">0</span></div>
+  <div class="sc">ผิด <span id="wrong-count">0</span></div>
+</div>
+<div class="mode-bar">
+  <button class="mode-btn active" onclick="setMode('mc',this)">เลือกตอบ (อังกฤษ→ไทย)</button>
+  <button class="mode-btn" onclick="setMode('type',this)">พิมพ์ตอบ (ไทย)</button>
+  <button class="mode-btn" onclick="setMode('th2en',this)">ไทย→อังกฤษ</button>
+</div>
+<div class="card" id="q-card">
+  <div class="word" id="q-word"></div>
+  <div class="pos" id="q-pos"></div>
+  <div class="choices" id="choices"></div>
+  <div id="type-area" style="display:none">
+    <input type="text" class="type-input" id="type-input" placeholder="พิมพ์คำแปลภาษาไทย..." />
+    <button class="check-btn" onclick="checkType()">ตรวจคำตอบ</button>
+  </div>
+  <div class="feedback" id="feedback"></div>
+</div>
+<div class="nav">
+  <span class="prog" id="progress">1 / 100</span>
+  <button class="nav-btn" id="next-btn" style="display:none" onclick="nextQ()">ถัดไป →</button>
+</div>
+<div id="result-box" class="result-box" style="display:none"></div>
+
+<script>
+const vocab = [
+  {no:1,en:"absent",pos:"adj",th:"ขาดหาย, ไม่อยู่"},
+  {no:2,en:"accuse (of)",pos:"v",th:"กล่าวโทษ, ล่าวหา"},
+  {no:3,en:"accustomed",pos:"adj",th:"คุ้นเคย, ชินกับ"},
+  {no:4,en:"active",pos:"adj",th:"มีชีวิตชีวา, กระตือรือร้น"},
+  {no:5,en:"adventurous",pos:"adj",th:"ชอบผจญภัย"},
+  {no:6,en:"airy",pos:"adj",th:"โปร่ง, อากาศถ่ายเท"},
+  {no:7,en:"apologise",pos:"v",th:"ขอโทษ"},
+  {no:8,en:"appeal (to)",pos:"v",th:"อุทธรณ์, ร้องขอ"},
+  {no:9,en:"appliance",pos:"n",th:"เครื่องใช้ไฟฟ้า"},
+  {no:10,en:"approve",pos:"v",th:"อนุมัติ, เห็นชอบ"},
+  {no:11,en:"attic",pos:"n",th:"ห้องใต้หลังคา"},
+  {no:12,en:"badly fitting",pos:"phr",th:"ไม่พอดี, ไม่เหมาะสม"},
+  {no:13,en:"basement",pos:"n",th:"ห้องใต้ดิน"},
+  {no:14,en:"become short of",pos:"phr",th:"ขาดแคลน, ไม่เพียงพอ"},
+  {no:15,en:"beg",pos:"v",th:"วิงวอน, ขอร้อง"},
+  {no:16,en:"brand-new",pos:"adj",th:"ใหม่เอี่ยม"},
+  {no:17,en:"built-in",pos:"adj",th:"ติดตั้งไว้, สร้างรวมไว้"},
+  {no:18,en:"caterer",pos:"n",th:"ผู้จัดเลี้ยง"},
+  {no:19,en:"cellar",pos:"n",th:"ห้องใต้ดิน (เก็บไวน์)"},
+  {no:20,en:"centrally located",pos:"phr",th:"ตั้งอยู่ใจกลาง"},
+  {no:21,en:"chimney",pos:"n",th:"ปล่องไฟ"},
+  {no:22,en:"confident",pos:"adj",th:"มั่นใจ"},
+  {no:23,en:"conservative",pos:"adj",th:"อนุรักษ์นิยม"},
+  {no:24,en:"convert",pos:"v",th:"เปลี่ยน, แปลง"},
+  {no:25,en:"convince",pos:"v",th:"โน้มน้าว, ชักชวน"},
+  {no:26,en:"cramped",pos:"adj",th:"คับแคบ, แออัด"},
+  {no:27,en:"creative",pos:"adj",th:"สร้างสรรค์"},
+  {no:28,en:"depressed",pos:"adj",th:"หดหู่, ซึมเศร้า"},
+  {no:29,en:"detached",pos:"adj",th:"แยกออก, ไม่ติดกัน (บ้านเดี่ยว)"},
+  {no:30,en:"draughts",pos:"n",th:"ลมพัดผ่าน (ในบ้าน)"},
+  {no:31,en:"drawbridge",pos:"n",th:"สะพานชักพับ"},
+  {no:32,en:"driveway",pos:"n",th:"ทางขับรถเข้าบ้าน"},
+  {no:33,en:"druid",pos:"n",th:"นักบวชโบราณของชาวเคลต์"},
+  {no:34,en:"dwelling",pos:"n",th:"ที่พักอาศัย"},
+  {no:35,en:"evict",pos:"v",th:"ไล่ออก, ขับออก"},
+  {no:36,en:"extension",pos:"n",th:"ส่วนต่อเติม"},
+  {no:37,en:"feature",pos:"n",th:"ลักษณะเด่น, คุณสมบัติ"},
+  {no:38,en:"fence",pos:"n",th:"รั้ว"},
+  {no:39,en:"fibreglass",pos:"n",th:"ใยแก้ว, ไฟเบอร์กลาส"},
+  {no:40,en:"fitted",pos:"adj",th:"ติดตั้งไว้แล้ว"},
+  {no:41,en:"from scratch",pos:"idm",th:"เริ่มจากศูนย์"},
+  {no:42,en:"fuel bill",pos:"n",th:"ค่าน้ำมัน/ค่าเชื้อเพลิง"},
+  {no:43,en:"fully furnished",pos:"phr",th:"มีเฟอร์นิเจอร์ครบ"},
+  {no:44,en:"harsh",pos:"adj",th:"รุนแรง, ไม่ปราณี"},
+  {no:45,en:"hay fever",pos:"n",th:"ไข้ละอองฟาง"},
+  {no:46,en:"humidifier",pos:"n",th:"เครื่องเพิ่มความชื้น"},
+  {no:47,en:"hut",pos:"n",th:"กระท่อม, เพิง"},
+  {no:48,en:"impractical",pos:"adj",th:"ไม่ปฏิบัติ, ทำได้ยาก"},
+  {no:49,en:"in authority",pos:"phr",th:"มีอำนาจ, เป็นผู้มีอำนาจ"},
+  {no:50,en:"isolated",pos:"adj",th:"โดดเดี่ยว, แยกตัว"},
+  {no:51,en:"keep",pos:"n",th:"ส่วนมั่น (หอคอยปราสาท)"},
+  {no:52,en:"landmark",pos:"n",th:"สถานที่สำคัญ"},
+  {no:53,en:"leaking",pos:"adj",th:"รั่ว, ซึม"},
+  {no:54,en:"lounge",pos:"n",th:"ห้องนั่งเล่น"},
+  {no:55,en:"moat",pos:"n",th:"คูน้ำรอบปราสาท"},
+  {no:56,en:"mop",pos:"v",th:"ถูพื้น"},
+  {no:57,en:"move out",pos:"phr v",th:"ย้ายออก"},
+  {no:58,en:"outskirts",pos:"n",th:"ชานเมือง"},
+  {no:59,en:"peaceful",pos:"adj",th:"สงบ, สงบสุข"},
+  {no:60,en:"pitched",pos:"adj",th:"ลาดชัน (หลังคา)"},
+  {no:61,en:"prevent",pos:"v",th:"ป้องกัน, ขัดขวาง"},
+  {no:62,en:"rear patio",pos:"phr",th:"ลานด้านหลังบ้าน"},
+  {no:63,en:"rental details",pos:"phr",th:"รายละเอียดการเช่า"},
+  {no:64,en:"residential area",pos:"phr",th:"ย่านที่พักอาศัย"},
+  {no:65,en:"resist",pos:"v",th:"ต่อต้าน, ทนได้"},
+  {no:66,en:"sculpture",pos:"n",th:"ประติมากรรม"},
+  {no:67,en:"set up",pos:"phr v",th:"ตั้ง, จัดตั้ง"},
+  {no:68,en:"setting",pos:"n",th:"ฉาก, สภาพแวดล้อม"},
+  {no:69,en:"shadow",pos:"n",th:"เงา"},
+  {no:70,en:"sliding",pos:"adj",th:"แบบเลื่อน (ประตูบานเลื่อน)"},
+  {no:71,en:"spacious",pos:"adj",th:"กว้างขวาง"},
+  {no:72,en:"spruce",pos:"n",th:"ต้นสนสปรูซ"},
+  {no:73,en:"stand out",pos:"phr v",th:"โดดเด่น, เป็นที่สังเกต"},
+  {no:74,en:"stilt",pos:"n",th:"เสาค้ำ, ขาเขียด"},
+  {no:75,en:"storey",pos:"n",th:"ชั้น (ของอาคาร)"},
+  {no:76,en:"suburb",pos:"n",th:"ชานเมือง"},
+  {no:77,en:"suitable (for)",pos:"adj",th:"เหมาะสม (กับ)"},
+  {no:78,en:"terraced",pos:"adj",th:"แบบแถว (บ้านติดกัน)"},
+  {no:79,en:"thatched",pos:"adj",th:"มุงหลังคาด้วยหญ้าหรือฟาง"},
+  {no:80,en:"tiled",pos:"adj",th:"ปูกระเบื้อง"},
+  {no:81,en:"tiny",pos:"adj",th:"เล็กมาก, จิ๋ว"},
+  {no:82,en:"watch group",pos:"n",th:"กลุ่มเฝ้าระวัง"},
+  {no:83,en:"withdrawn",pos:"adj",th:"เก็บตัว, ไม่เข้าสังคม"},
+  {no:84,en:"balcony",pos:"n",th:"ระเบียง"},
+  {no:85,en:"revolve",pos:"v",th:"หมุนรอบ"},
+  {no:86,en:"look for",pos:"phr v",th:"มองหา, ค้นหา"},
+  {no:87,en:"nail",pos:"n",th:"ตะปู"},
+  {no:88,en:"contract",pos:"n",th:"สัญญา"},
+  {no:89,en:"wardrobe",pos:"n",th:"ตู้เสื้อผ้า"},
+  {no:90,en:"garage",pos:"n",th:"โรงรถ"},
+  {no:91,en:"underground",pos:"n,adj",th:"ใต้ดิน"},
+  {no:92,en:"surgeon",pos:"n",th:"ศัลยแพทย์"},
+  {no:93,en:"deluxe",pos:"adj",th:"หรูหรา"},
+  {no:94,en:"cosy",pos:"adj",th:"อบอุ่น, สบาย"},
+  {no:95,en:"spare",pos:"adj,v",th:"สำรอง, ว่าง"},
+  {no:96,en:"old fashioned",pos:"adj",th:"ล้าสมัย, โบราณ"},
+  {no:97,en:"double-glazed",pos:"adj",th:"กระจกสองชั้น"},
+  {no:98,en:"thatched (2)",pos:"adj",th:"มุงหลังคาด้วยหญ้าหรือฟาง"},
+  {no:99,en:"surface",pos:"n,adj",th:"พื้นผิว"},
+  {no:100,en:"surround",pos:"n,v",th:"ล้อมรอบ"}
+];
+
+let mode='mc', order=[...Array(100).keys()], qi=0, correct=0, wrong=0, answered=false;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+shuffle(order);
+
+function setMode(m,btn){
+  mode=m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  qi=0;correct=0;wrong=0;answered=false;
+  shuffle(order);
+  document.getElementById('correct-count').textContent=0;
+  document.getElementById('wrong-count').textContent=0;
+  document.getElementById('result-box').style.display='none';
+  document.getElementById('q-card').style.display='';
+  renderQ();
+}
+
+function getWrongs(correctIdx,field){
+  let pool=vocab.filter((_,i)=>i!==correctIdx);shuffle(pool);
+  return pool.slice(0,3).map(v=>field==='th'?v.th:v.en);
+}
+
+function renderQ(){
+  if(qi>=100){showResult();return;}
+  answered=false;
+  const idx=order[qi];const item=vocab[idx];
+  document.getElementById('q-num').textContent=qi+1;
+  document.getElementById('progress').textContent=(qi+1)+' / 100';
+  document.getElementById('feedback').textContent='';
+  document.getElementById('next-btn').style.display='none';
+  if(mode==='th2en'){
+    document.getElementById('q-word').textContent=item.th;
+    document.getElementById('q-pos').textContent='';
+  }else{
+    document.getElementById('q-word').textContent=item.en;
+    document.getElementById('q-pos').textContent='('+item.pos+')';
+  }
+  if(mode==='type'){
+    document.getElementById('choices').style.display='none';
+    document.getElementById('type-area').style.display='block';
+    document.getElementById('type-input').value='';
+    document.getElementById('type-input').disabled=false;
+    setTimeout(()=>document.getElementById('type-input').focus(),50);
+  }else{
+    document.getElementById('choices').style.display='grid';
+    document.getElementById('type-area').style.display='none';
+    const field=mode==='th2en'?'en':'th';
+    const correctAns=mode==='th2en'?item.en:item.th;
+    const opts=shuffle([correctAns,...getWrongs(idx,field)]);
+    const ch=document.getElementById('choices');ch.innerHTML='';
+    opts.forEach(opt=>{
+      const b=document.createElement('button');
+      b.className='choice';b.textContent=opt;
+      b.onclick=()=>checkMC(b,opt,correctAns);
+      ch.appendChild(b);
+    });
+  }
+}
+
+function checkMC(btn,chosen,ca){
+  if(answered)return;answered=true;
+  document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(b.textContent===ca)b.classList.add('show-correct');});
+  if(chosen===ca){btn.classList.add('correct');setFb('✓ ถูกต้อง!','#3a6e1a');correct++;document.getElementById('correct-count').textContent=correct;}
+  else{btn.classList.add('wrong');setFb('✗ ผิด — คำตอบที่ถูกคือ: '+ca,'#a02020');wrong++;document.getElementById('wrong-count').textContent=wrong;}
+  document.getElementById('next-btn').style.display='inline-block';
+}
+
+function checkType(){
+  if(answered)return;
+  const val=document.getElementById('type-input').value.trim();if(!val)return;
+  answered=true;document.getElementById('type-input').disabled=true;
+  const item=vocab[order[qi]];const ca=item.th;
+  const keys=ca.split(/[,\/\s]+/).map(k=>k.trim().toLowerCase()).filter(k=>k.length>1);
+  const ok=keys.some(k=>val.toLowerCase().includes(k))||ca.includes(val);
+  if(ok){setFb('✓ ถูกต้อง! ('+ca+')','#3a6e1a');correct++;document.getElementById('correct-count').textContent=correct;}
+  else{setFb('✗ ผิด — คำตอบที่ถูกคือ: '+ca,'#a02020');wrong++;document.getElementById('wrong-count').textContent=wrong;}
+  document.getElementById('next-btn').style.display='inline-block';
+}
+
+document.getElementById('type-input').addEventListener('keydown',e=>{if(e.key==='Enter')checkType();});
+
+function setFb(msg,color){const f=document.getElementById('feedback');f.textContent=msg;f.style.color=color;}
+function nextQ(){qi++;renderQ();}
+
+function showResult(){
+  document.getElementById('q-card').style.display='none';
+  const pct=Math.round(correct/100*100);
+  let msg=pct>=80?'เยี่ยมมาก! 🎉':pct>=60?'ดี! ฝึกต่อไปนะ 💪':'ลองทำอีกครั้งนะ 📖';
+  document.getElementById('result-box').style.display='block';
+  document.getElementById('result-box').innerHTML=`<h2>${pct}%</h2><p style="color:#666;margin:8px 0 1.5rem">ถูก ${correct} / ผิด ${wrong} — ${msg}</p><button class="nav-btn" onclick="restart()">ทำอีกครั้ง</button>`;
+}
+
+function restart(){
+  qi=0;correct=0;wrong=0;shuffle(order);
+  document.getElementById('correct-count').textContent=0;
+  document.getElementById('wrong-count').textContent=0;
+  document.getElementById('result-box').style.display='none';
+  document.getElementById('q-card').style.display='';
+  renderQ();
+}
+
+renderQ();
+</script>
+</body>
+</html>
